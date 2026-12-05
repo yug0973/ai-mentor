@@ -143,7 +143,9 @@ def test_mock_mode():
         resp = client.post("/roadmap/generate", json={"user_id": "u2", "learner_profile": PROFILE})
         assert resp.status_code == 200, resp.text
         data = resp.json()
-        assert data["roadmap_id"] == "mock-roadmap-001"
+        # Each mock roadmap gets its own id, so two users' mock roadmaps never
+        # overwrite each other in the in-memory roadmap store.
+        assert data["roadmap_id"].startswith("mock-roadmap-")
         assert data["user_id"] == "u2"
         print("✅ test_mock_mode passed")
     finally:
@@ -163,7 +165,7 @@ def test_retry_on_malformed_then_fallback_to_mock():
         resp = client.post("/roadmap/generate", json={"user_id": "u3", "learner_profile": PROFILE})
         assert resp.status_code == 200, resp.text
         data = resp.json()
-        assert data["roadmap_id"] == "mock-roadmap-001", "should have fallen back to mock roadmap"
+        assert data["roadmap_id"].startswith("mock-roadmap-"), "should have fallen back to mock roadmap"
 
         metrics_resp = client.get("/metrics")
         counters = metrics_resp.json()["counters"]
